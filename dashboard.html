@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Castle Dev Point + LOKA Calculator Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap');
+body {font-family: 'Orbitron', sans-serif; background: #0a0a1a; color: #fff; margin:0; padding:0; overflow-x:hidden;}
+.navbar {display:flex; justify-content:center; gap:20px; background:#11112a; padding:15px 0; box-shadow:0 0 10px #0ff,0 0 20px #00f; position: sticky; top:0; z-index:10;}
+.nav-item {cursor:pointer; padding:10px 20px; border-radius:10px; color:#0ff; text-shadow:0 0 5px #0ff; transition:0.3s;}
+.nav-item:hover {background: linear-gradient(90deg,#00f,#0ff); box-shadow:0 0 15px #0ff,0 0 30px #00f; color:#fff;}
+.container {max-width:950px; margin:30px auto; padding:20px; background:#0f0f2a; border-radius:15px; box-shadow:0 0 20px rgba(0,255,255,0.3),0 0 30px rgba(128,0,255,0.3); display:none;}
+.container.active { display:block; }
+h2 {text-align:center; color:#0ff; text-shadow:0 0 10px #0ff,0 0 20px #00f;}
+table {margin-top:20px; border-collapse: collapse; width:100%; background:#11112a; border-radius:10px; overflow:hidden;}
+th, td {border:1px solid #222244; padding:8px; text-align:center;}
+th {background:#1a1a3d; color:#0ff; text-shadow:0 0 5px #0ff;}
+input, button {font-family:'Orbitron', sans-serif; padding:8px; border-radius:8px; border:none; outline:none;}
+input {background:#11112a; color:#0ff; box-shadow:0 0 5px rgba(0,255,255,0.5);}
+input:focus {box-shadow:0 0 15px rgba(0,255,255,0.8);}
+button {background:linear-gradient(90deg,#00f,#0ff); color:#fff; font-weight:bold; cursor:pointer; box-shadow:0 0 10px #0ff,0 0 20px #00f;}
+button:hover {box-shadow:0 0 20px #0ff,0 0 40px #00f; transform:translateY(-2px);}
+.live-calc {margin-top:10px; color:#0ff; text-shadow:0 0 5px #0ff;}
+td.land-148728 {color:#00f; text-shadow:0 0 8px #00f,0 0 15px #0ff; font-weight:bold;}
+td.land-143422 {color:#0f0; text-shadow:0 0 8px #0f0,0 0 15px #0ff; font-weight:bold;}
+.error {color:#f00; text-shadow:0 0 5px #f00;}
+#results {animation:float 2s infinite alternate;}
+a.kingdom-link {color:#0ff; cursor:pointer; text-decoration:underline;}
+a.kingdom-link:hover {color:#0f0; text-shadow:0 0 8px #0f0;}
+button.delete-btn {background:#f00; box-shadow:0 0 10px #f00,0 0 20px #a00; margin:0;}
+button.delete-btn:hover {box-shadow:0 0 20px #f00,0 0 40px #a00;}
+
+/* Kingdom click glow */
+@keyframes glowPulse {0% {text-shadow: 0 0 5px #0ff, 0 0 10px #0ff;}50% {text-shadow: 0 0 15px #0ff, 0 0 30px #0ff;}100% {text-shadow: 0 0 5px #0ff, 0 0 10px #0ff;}}
+.kingdom-glow-blue {animation: glowPulse 0.6s ease forwards;}
+.kingdom-glow-green {animation: glowPulse 0.6s ease forwards; text-shadow:0 0 5px #0f0,0 0 15px #0f0;}
+
+/* Castle Name neon glow */
+@keyframes inputGlowPulse {
+    0% {box-shadow: 0 0 5px #0ff;}
+    50% {box-shadow: 0 0 20px #0ff;}
+    100% {box-shadow: 0 0 5px #0ff;}
+}
+.input-glow-blue {animation: inputGlowPulse 0.7s ease forwards; border:1px solid #0ff;}
+.input-glow-green {animation: inputGlowPulse 0.7s ease forwards; border:1px solid #0f0; box-shadow:0 0 20px #0f0;}
+
+/* Additional styles from index.html (DataTables integration) */
+.small{font-size:13px;color:#9fd3ff88}
+.btn{padding:8px 12px;border-radius:8px;border:none;background:linear-gradient(90deg,#00f4ff,#7ee787);cursor:pointer;color:#001;margin-right:8px}
+/* DataTables SearchPanes container styling */
+div.colSearchPanes div.dt-container {padding:10px 0;}
+div.colSearchPanes div.searchPanes {border: 1px solid #222244; padding: 10px; margin-bottom: 10px; border-radius: 8px; background: #11112a;}
+.dataTables_wrapper .dataTables_filter input {background:#11112a; color:#0ff; border:1px solid #0ff; margin-right:5px;}
+.dataTables_wrapper .dt-buttons button {background:linear-gradient(90deg,#00f,#0ff) !important; color:white !important; border:none !important;}
+</style>
+
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/searchpanes/2.2.2/css/searchPanes.dataTables.min.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.1/css/buttons.dataTables.min.css">
+</head>
+<body>
+
+<div class="navbar">
+    <div class="nav-item active" data-page="castle">🏰 Castle Dev Point</div>
+    <div class="nav-item" data-page="loka">📜 LOKA Land Calculator</div>
+</div>
+
+<div class="container active" id="castle">
+    <h2>🏰 Castle Dev Point Dashboard</h2>
+    <form id="castleForm" onsubmit="event.preventDefault(); addCastle();">
+        <div>
+            <label>Castle Name:</label>
+            <input type="text" id="castleName" placeholder="Enter Castle Name">
+        </div>
+        <div>
+            <label>Dev Points:</label>
+            <input type="number" id="devPoint" min="0" placeholder="Enter Dev Points" required>
+        </div>
+        <div class="live-calc" id="liveCalc">Crystals: 0 | Earn $: 0.000000</div>
+        <button type="submit">Add Castle</button>
+    </form>
+
+    <table id="castleTable">
+        <tr><th>Castle Name</th><th>Dev Points</th><th>Crystals</th><th>Earn $</th><th>Action</th></tr>
+    </table>
+</div>
+
+<div class="container" id="loka">
+    <h2>📜 LOKA Land Calculator</h2>
+    
+    <div style="margin-bottom:12px; text-align:center;">
+        <label for="landIdInput" style="display:block; margin-bottom: 5px;">Land ID(s) (Space or comma separated):</label>
+        <input type="text" id="landIdInput" placeholder="148728,143422" value="148728,143422" style="width: 80%; max-width: 400px; margin-bottom: 15px;">
+    </div>
+    
+    <div style="margin-bottom:12px; text-align:center;">
+      <button class="btn" onclick="setRange('week')">Week (default)</button>
+      <button class="btn" onclick="setRange('month')">Month</button>
+      <button class="btn" onclick="setRange('day')">Day</button>
+      <div style="margin-top:10px;">
+        From: <input type="date" id="fromDate"> 
+        To: <input type="date" id="toDate">
+      </div>
+    </div>
+    
+    <div id="landSummary" class="small" style="margin-top: 15px;">Data will load here.</div>
+    <table id="lokaDatatable" class="display" style="width:100%"></table>
+    <div id="landTotal" style="margin-top:12px;font-weight:bold"></div>
+</div>
+
+<div id="popupMessage" style="display:none;position:fixed;right:18px;top:18px;z-index:9999"></div>
+
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/momentjs/latest/moment.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/searchpanes/2.2.2/js/dataTables.searchPanes.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.1/js/dataTables.buttons.min.js"></script>
+<script src="https://cdn.datatables.net/buttons/2.4.1/js/buttons.html5.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+// =================================================================
+// === LOKA CALCULATOR SCRIPT & UTILITIES (Provided by user) ===
+// =================================================================
+let cContinent = 'Continent';
+let cLand = 'Land';
+let cKingdomId = 'Kingdom Id';
+let cName = 'Castle Name';
+let cDevPoints = 'Dev Points';
+let cTotal = 'Total';
+
+let filtersTitle = 'Filters Active : %d';
+let showMessage = 'Show All';
+let loadMessage = 'Loading Search Panes...';
+let emptyPanes = 'No SearchPanes';
+let emptyMessage = '<em>No data</em>';
+let collapseMessage = 'Collapse All';
+let clearMessage = 'Clear All';
+
+getFormattedCurrentDate = function () {
+    const date = new Date();
+    const year = date.getFullYear();
+    const month = parseInt(date.getMonth() + 1) >= 10 ? date.getMonth() + 1 : '0' + (date.getMonth() + 1);
+    const day = parseInt(date.getDate()) >= 10 ? date.getDate() : '0' + date.getDate();
+    const finalDate = year + "-" + month + "-" + day;
+    return finalDate;
+};
+getCurrentDate = function () {
+    var date = new Date();
+    date.setDate(date.getDate());
+    return date;
+};
+
+addTitlesForLands = function (divId) {
+    // Inserts the 6-column table headers expected by the new script
+    document.getElementById(divId).insertAdjacentHTML('beforeend', '\
+        <thead><tr>\n\
+        <th class="thContinent" style="width:auto;"></th>\n\
+        <th class="thLand" style="width:auto;"></th>\n\
+        <th class="thKingdomId" style="width:auto;"></th>\n\
+        <th class="thName" style="width:auto;"></th>\n\
+        <th class="thDevPoints" style="width:auto;"></th>\n\
+        <th class="thTotal" style="width:auto;"></th>\n\
+        </tr></thead>\n\
+        <tbody></tbody>');
+};
+getWeeksFromDate = function (fromDate, toDate, maxDays) {
+    let comparison = compareDates(fromDate, toDate);
+    let fcompare = convertMiliseconds(comparison, 'd');
+    if (fcompare >= 0 && fcompare <= maxDays) {
+        let periods = [];
+        var diff = moment.duration(moment(toDate).diff(moment(fromDate)));
+        let weeks = Math.floor(diff.asWeeks());
+        let days = diff.asDays();
+        let daysLeftWithoutWeeks = days % 7;
+        let startDate = fromDate;
+        let endDate;
+        if (fcompare === 0) {
+            periods.push(fromDate + " " + toDate);
+        } else {
+            for (var i = 0; i < weeks; i++) {
+                endDate = moment(startDate).add('6', 'd');
+                periods.push(startDate + " " + endDate.clone().format('YYYY-MM-DD'));
+                startDate = moment(startDate).add('1', 'w').clone().format('YYYY-MM-DD');
+            }
+            if (daysLeftWithoutWeeks > 0) {
+                // Adjust to use the actual toDate for the last period if it's less than 7 days
+                if (startDate < toDate) {
+                    periods.push(startDate + " " + toDate);
+                }
+            }
+        }
+        return periods.length > 0 ? periods : null;
+    }
+    return null;
+};
+
+setDates = function (fromDate, toDate) {
+    let datefrom = document.getElementById(fromDate);
+    let dateto = document.getElementById(toDate);
+    let currentDate = getFormattedCurrentDate();
+    datefrom.value = currentDate;
+    dateto.value = currentDate;
+};
+
+getSumOfDevPoints = function (datatableObjects, kingdomId) {
+    try {
+        for (var i = 0; i < datatableObjects.length; i++) {
+            if (datatableObjects[i].kingdomId === kingdomId) {
+                return datatableObjects[i].devPoints;
+            }
+        }
+    } catch (error) {
+        console.log(error);
+    }
+    return 0;
+};
+addSum = function (datatableObjects) {
+    // This aggregates devPoints by kingdomId to create the 'sum' column
+    result = Object.values(datatableObjects.reduce(function (r, item) {
+        let kingdomId = item.kingdomId || '';
+        let devPoints = item.devPoints || 0;
+        if (r[kingdomId] && !isEmpty(kingdomId)) {
+            r[kingdomId].devPoints += devPoints;
+        } else if (isEmpty(kingdomId)) {
+            r[devPoints] = 0;
+        } else {
+            r[kingdomId] = {kingdomId, devPoints};
+        }
+        return r;
+    }, Object.create(null)));
+    try {
+        for (var i = 0; i < datatableObjects.length; i++) {
+            let obj = datatableObjects[i];
+            let kingdomId = obj.kingdomId;
+            let sum = getSumOfDevPoints(result, kingdomId);
+            obj.sum = sum;
+        }
+    } catch (error) {
+        console.log(error);
+    }
+    return datatableObjects;
+};
+
+// Main router function to decide if initial draw or redraw
+drawLands = function (fromDate, toDate, lands) {
+    document.getElementById('landSummary').innerHTML = "<span style='color:#0ff;'>Loading LOKA Data...</span>";
+    let element = document.getElementById("lokaDatatable");
+    if ($('#lokaDatatable').hasClass('dataTable')) { // Check if DataTables has been initialized
+        redrawLandsDatatable(fromDate, toDate, lands);
+    } else {
+        drawLandsDatatable(fromDate, toDate, lands);
+    }
+};
+
+// Initial DataTables drawing function (used once)
+drawLandsDatatable = function (fromDate, toDate, lands) {
+    let row = 0, count = 0;
+    let currentDate = getFormattedCurrentDate();
+    let length = lands.length;
+    let landResults = [];
+    let datatableList = [];
+    let datatableObjects = new Array();
+    let totalDevPoints = parseFloat(0);
+    for (var i = 0; i < length; i++) {
+        let land = lands[i];
+        fetch("https://api-lok-live.leagueofkingdoms.com/api/stat/land/contribution?from=" + fromDate + "&to=" + toDate + "&landId=" + land)
+                .then((responce) => responce.json()).then((result) => {
+            if (result.result === false) {
+                // Error handling using placeholder local functions
+                emptyLandsInput();
+                removeValFromLocal("lands", land);
+                popupMessage('The land ' + land + ' not exists. Please edit the lands and be sure that they are valid lands.', 5);
+                throw new Error('The land ' + land + ' not exists. Please edit the lands and be sure that they are valid lands.');
+            } else {
+                let owner = result.owner;
+                let contribution = result.contribution;
+                for (var k = 0; k < contribution.length; k++) {
+                    let continent = contribution[k].continent;
+                    let kingdomId = contribution[k].kingdomId;
+                    let name = contribution[k].name;
+                    let total = contribution[k].total;
+                    let sum = 0;
+                    let obj = {land: land, continent: continent, kingdomId: kingdomId, name: name, devPoints: total, sum: sum};
+                    datatableObjects.push(obj);
+                }
+                if (count === length - 1) {
+
+                    let datatableObjectsWithSum = addSum(datatableObjects);
+                    let objLength = datatableObjectsWithSum.length;
+                    
+                    document.getElementById('landSummary').innerHTML = `<span style='color:#0ff;'>Loaded data for Lands: ${lands.join(', ')}</span>`;
+
+                    for (var x = 0; x < objLength; x++) {
+                        let record = datatableObjectsWithSum[x];
+                        if (!isEmpty(record.kingdomId)) {
+                            totalDevPoints += parseFloat(record.devPoints);
+                        }
+                        datatableList[row] = ['<div class="continent">' + record.continent + '</div>',
+                            '<div class="land">' + record.land + '</div>',
+                            '<div class="kingdomId">' + record.kingdomId + '</div>',
+                            // --- INTEGRATING addCastle FUNCTIONALITY ---
+                            '<div class="castleName"><a class="kingdom-link" onclick="addCastle(' + parseFloat(record.devPoints).toFixed(3) + ', \'' + record.land + '\', this, \'' + record.name + '\')">' + record.name + '</a></div>',
+                            // ------------------------------------------
+                            '<div class="total">' + parseFloat(record.devPoints).toFixed(3) + '</div>',
+                            '<div class="sum">' + parseFloat(record.sum).toFixed(3) + '</div>'];
+                        row++;
+                    }
+                    
+                    document.getElementById('landTotal').innerText = `Grand Total Contribution: ${totalDevPoints.toFixed(2)}`;
+                    
+                    addTitlesForLands('lokaDatatable');
+                    $.fn.DataTable.ext.pager.numbers_length = 5;
+                    let lokaTable = $('#lokaDatatable').DataTable({
+                        "data": datatableList,
+                        responsive: true,
+                        serverSide: false,
+                        aaSorting: [[3, 'desc']],
+                        pageLength: 50,
+                        "language": {
+                            search: "",
+                            searchPlaceholder: "Search"
+                        },
+                        "columnDefs": [
+                            {className: 'dt-body-center', "targets": [0, 1, 2, 3, 4, 5]},
+                            {searchPanes: {header: cContinent, show: true}, targets: [0]},
+                            {searchPanes: {header: cLand, show: true}, targets: [1]},
+                            {searchPanes: {header: cKingdomId, show: true}, targets: [2]},
+                            {searchPanes: {header: cName, show: true}, targets: [3]},
+                            {searchPanes: {show: false}, targets: [4]},
+                            {searchPanes: {show: false}, targets: [5]}
+                        ],
+                        columns: [
+                            {title: cContinent},
+                            {title: cLand},
+                            {title: cKingdomId},
+                            {title: cName},
+                            {title: cDevPoints},
+                            {title: cTotal}
+                        ],
+                        buttons: [
+                            {
+                                extend: 'excelHtml5',
+                                title: 'Excel',
+                                text: 'Get Excel',
+                                //Columns to export
+                                exportOptions: {
+                                    columns: [0, 1, 2, 3, 4, 5]
+                                }
+                            }
+                        ],
+                        searchPanes: {
+                            viewTotal: true,
+                            controls: false,
+                            i18n: {
+                                title: filtersTitle,
+                                showMessage: showMessage,
+                                loadMessage: loadMessage,
+                                emptyPanes: emptyPanes,
+                                emptyMessage: emptyMessage,
+                                collapseMessage: collapseMessage,
+                                clearMessage: clearMessage,
+                                count: '{total}',
+                                countFiltered: '{shown} ({total})'
+                            }
+                        },
+                        dom: '<"colSearchPanes"<"searchPanes"P><"topBar"Blfp>>',
+                        "pagingType": "simple_numbers",
+                        "bAutoWidth": true,
+                        "bAutoHeight": true,
+                        "bProcessing": true
+                    });
+                }
+                count++;
+            }
+        });
+    }
+};
+
+// Redraw function that splits requests into 7-day periods (The core fix)
+redrawLandsDatatable = function (fromDate, toDate, lands) {
+    let periods = getWeeksFromDate(fromDate, toDate, 31); // 31 days max for splitting
+    if (periods !== null) {
+        let lokaDatatable = $('#lokaDatatable').DataTable();
+        let periodsLength = periods.length;
+        let landsLength = lands.length;
+        let fetchArray = [], arrayLength;
+        let datatableList = [];
+        let datatableObjects = new Array();
+        let row = 0, count = 0;
+        let cleared = false;
+        let totalDevPoints = parseFloat(0);
+        for (var i = 0; i < periodsLength; i++) {
+            let datesArray = periods[i].split(" ").filter(Boolean);
+            let startDate = datesArray[0], endDate = datesArray[1];
+            for (var k = 0; k < landsLength; k++) {
+                const obj = {
+                    land: lands[k],
+                    url: "https://api-lok-live.leagueofkingdoms.com/api/stat/land/contribution?from=" + startDate + "&to=" + endDate + "&landId=" + lands[k]
+                };
+                fetchArray.push(obj);
+            }
+        }
+        arrayLength = fetchArray.length;
+        // Show loading info for multi-fetch
+        document.getElementById('landSummary').innerHTML = `<span style='color:#0ff;'>Fetching ${arrayLength} data requests...</span>`;
+
+        for (var j = 0; j < arrayLength; j++) {
+            let land = fetchArray[j].land;
+            let url = fetchArray[j].url;
+            fetch(url).then((responce) => responce.json()).then((result) => {
+                if (result.result === false) {
+                    // Error handling using placeholder local functions
+                    emptyLandsInput();
+                    removeValFromLocal("lands", land);
+                    popupMessage('The land ' + land + ' not exists. Please edit the lands and be sure that they are valid lands.', 5);
+                    throw new Error('The land ' + land + ' not exists. Please edit the lands and be sure that they are valid lands.');
+                } else {
+                    let owner = result.owner;
+                    let contribution = result.contribution;
+                    for (var k = 0; k < contribution.length; k++) {
+                        let continent = contribution[k].continent;
+                        let kingdomId = contribution[k].kingdomId;
+                        let name = contribution[k].name;
+                        let total = contribution[k].total;
+                        let sum = 0;
+                        let obj = {land: land, continent: continent, kingdomId: kingdomId, name: name, devPoints: total, sum: sum};
+                        datatableObjects.push(obj);
+                    }
+                }
+                if (count === arrayLength - 1) {
+                    let datatableObjectsWithSum = addSum(datatableObjects);
+                    let objLength = datatableObjectsWithSum.length;
+                    
+                    document.getElementById('landSummary').innerHTML = `<span style='color:#0ff;'>Loaded data for Lands: ${lands.join(', ')} (Data split across ${periodsLength} period(s))</span>`;
+                    
+                    for (var x = 0; x < objLength; x++) {
+                        let record = datatableObjectsWithSum[x];
+                        if (!isEmpty(record.kingdomId)) {
+                            totalDevPoints += parseFloat(record.devPoints);
+                        }
+                    }
+                    for (var z = 0; z < objLength; z++) {
+                        let record = datatableObjectsWithSum[z];
+                        datatableList[row] = ['<div class="continent">' + record.continent + '</div>',
+                            '<div class="land">' + record.land + '</div>',
+                            '<div class="kingdomId">' + record.kingdomId + '</div>',
+                            // --- INTEGRATING addCastle FUNCTIONALITY ---
+                            '<div class="castleName"><a class="kingdom-link" onclick="addCastle(' + parseFloat(record.devPoints).toFixed(3) + ', \'' + record.land + '\', this, \'' + record.name + '\')">' + record.name + '</a></div>',
+                            // ------------------------------------------
+                            '<div class="total">' + parseFloat(record.devPoints).toFixed(3) + '</div>',
+                            '<div class="sum">' + parseFloat(record.sum).toFixed(3) + '</div>'];
+                        row++;
+                    }
+                    
+                    document.getElementById('landTotal').innerText = `Grand Total Contribution: ${totalDevPoints.toFixed(2)}`;
+                    
+                    if (datatableList.length > 0) {
+                        if (!cleared) {
+                            lokaDatatable.clear().draw();
+                            cleared = true;
+                        }
+                        if (cleared) {
+                            lokaDatatable.rows.add(datatableList);
+                            lokaDatatable.columns.adjust().draw();
+                            lokaDatatable.order([5, 'desc']).responsive(true); // Order by the new 'Total' column (index 5)
+                            lokaDatatable.searchPanes.rebuildPane();
+                        }
+                    }
+                }
+                count++;
+            }).catch(error => {
+                console.log(error);
+            });
+        }
+    } else {
+        document.getElementById('landSummary').innerHTML = '<span class="error">Date range is too large to process (max 31 days supported for splitting).</span>';
+    }
+};
+
+// --- START: Required Utility Functions (included by user script) ---
+isEmpty = function (data) {
+    if (data === null || typeof data === 'undefined') {
+        return true;
+    } else {
+        if (isString(data)) {
+            return data.toString().length === 0 || data.toString().toLowerCase() === 'null' ? true : false;
+        } else if (Array.isArray(data)) {
+            return data.length === 0;
+        } else if (isObject(data)) {
+            return Object.entries(data).length === 0;
+        }
+    }
+    return false;
+};
+isString = function (val) {
+    try {
+        return typeof val === 'string' || val instanceof String ? true : false;
+    } catch (Exception) {
+        return false;
+    }
+    return false;
+};
+isObject = function (val) {
+    return val instanceof Object && val.constructor === Object;
+};
+compareDates = function (fromDate, toDate) {
+    let from = new Date(fromDate);
+    let to = new Date(toDate);
+    if (isValidDate(from) && isValidDate(to)) {
+        let diff = to.getTime() - from.getTime();
+        return diff >= 0 ? diff : null;
+    }
+    return null;
+};
+isValidDate = function (d) {
+    return d instanceof Date && !isNaN(d);
+};
+convertMiliseconds = function (miliseconds, format) {
+    var days, hours, minutes, seconds, total_hours, total_minutes, total_seconds;
+    total_seconds = parseInt(Math.floor(miliseconds / 1000));
+    total_minutes = parseInt(Math.floor(total_seconds / 60));
+    total_hours = parseInt(Math.floor(total_minutes / 60));
+    days = parseInt(Math.floor(total_hours / 24));
+    seconds = parseInt(total_seconds % 60);
+    minutes = parseInt(total_minutes % 60);
+    hours = parseInt(total_hours % 24);
+    switch (format) {
+        case 's': return total_seconds;
+        case 'm': return total_minutes;
+        case 'h': return total_hours;
+        case 'd': return days;
+        default: return {d: days, h: hours, m: minutes, s: seconds};
+    }
+};
+
+// --- START: Local Storage and Input Helpers (Minimal definitions to avoid runtime errors) ---
+popupMessage = function (message, seconds) {
+    let content = '<div style="background: white; color: black; padding: 10px; border-radius: 5px; box-shadow: 0 0 10px rgba(0,0,0,0.5);">' + message + '</div>';
+    $('#popupMessage').empty();
+    let popup = document.getElementById('popupMessage');
+    if (popup) popup.insertAdjacentHTML('beforeend', content);
+    $('#popupMessage').fadeIn(300).delay(seconds * 1000).fadeOut(300);
+    $(document).on('click', '#closeMessagePopUp', function (e) {
+        e.preventDefault();
+        let p = document.getElementById('popupMessage');
+        if (p) p.style.display = "none";
+    });
+};
+emptyLandsInput = function () {
+    let el = document.getElementById("landIdInput");
+    if (el) el.value = "";
+};
+removeValFromLocal = function (name, val) {
+    // Dummy function for local storage error handling
+    console.log(`Error: Tried to remove ${val} from ${name} in local storage.`);
+};
+// --- END: Local Storage and Input Helpers ---
+
+// =================================================================
+// === CASTLE DEV POINT LOGIC (From previous merge) ===
+// =================================================================
+const CRYSTALS_PER_DEV = 5;
+const USD_PER_DEV = 0.000025;
+
+document.getElementById('devPoint').addEventListener('input', ()=>{
+    const devPoints = parseFloat(document.getElementById('devPoint').value) || 0;
+    const crystals = devPoints * CRYSTALS_PER_DEV;
+    const earnings = devPoints * USD_PER_DEV;
+    document.getElementById('liveCalc').innerText = 
+        `Crystals: ${crystals.toFixed(2)} | Earn $: ${earnings.toFixed(6)}`;
+});
+
+function addCastle(devPointsInput=null, landId=null, element=null, castleNameInput=null){
+    const devPoints = devPointsInput !== null ? devPointsInput : parseFloat(document.getElementById('devPoint').value) || 0;
+    const crystals = devPoints * CRYSTALS_PER_DEV;
+    const earnings = devPoints * USD_PER_DEV;
+    const castleName = castleNameInput || document.getElementById('castleName').value || 'Unknown Castle';
+
+    const table = document.getElementById('castleTable');
+    const row = table.insertRow();
+    row.insertCell(0).innerText = castleName;
+    row.insertCell(1).innerText = devPoints.toFixed(2);
+    row.insertCell(2).innerText = crystals.toFixed(2);
+    row.insertCell(3).innerText = earnings.toFixed(6)+' $';
+
+    const actionCell = row.insertCell(4);
+    const delBtn = document.createElement('button');
+    delBtn.innerText = 'Delete';
+    delBtn.classList.add('delete-btn');
+    delBtn.onclick = ()=>row.remove();
+    actionCell.appendChild(delBtn);
+
+    if(devPointsInput === null){
+        document.getElementById('devPoint').value='';
+        document.getElementById('castleName').value='';
+        document.getElementById('liveCalc').innerText='Crystals: 0 | Earn $: 0.000000';
+    }
+
+    // Glow animation
+    if(element){
+        // Basic glow logic maintained for the hardcoded lands, assuming these are the primary ones
+        if(landId=='148728') {
+            element.classList.add('kingdom-glow-blue');
+            document.getElementById('devPoint').classList.add('input-glow-blue'); 
+        }
+        else if(landId=='143422') {
+            element.classList.add('kingdom-glow-green');
+            document.getElementById('devPoint').classList.add('input-glow-green');
+        }
+        setTimeout(()=>{
+            element.classList.remove('kingdom-glow-blue','kingdom-glow-green');
+            document.getElementById('devPoint').classList.remove('input-glow-blue','input-glow-green');
+        },700);
+    }
+
+    // Switch to Castle dashboard
+    document.querySelector('.nav-item[data-page="castle"]').click();
+}
+
+// =================================================================
+// === BRIDGE FUNCTIONS (Connecting HTML to new LOKA script) ===
+// =================================================================
+function getLandIdsFromInput() {
+    // Supports space or comma separation
+    const input = document.getElementById('landIdInput').value;
+    return input.split(/[\s,]+/).map(id => id.trim()).filter(id => id.length > 0);
+}
+
+function setRange(range){
+  const today = new Date(); let from, to = new Date();
+  if(range==='day'){ from = new Date(); }
+  else if(range==='week'){ from = new Date(); from.setDate(today.getDate()-7); }
+  else if(range==='month'){ from = new Date(); from.setMonth(today.getMonth()-1); }
+  
+  // Use moment to format dates cleanly for the input fields
+  document.getElementById('fromDate').value = moment(from).format('YYYY-MM-DD');
+  document.getElementById('toDate').value = moment(to).format('YYYY-MM-DD');
+
+  // Trigger data fetch using the land IDs from the new input field
+  const lands = getLandIdsFromInput();
+  if (lands.length > 0) {
+      drawLands(document.getElementById('fromDate').value, document.getElementById('toDate').value, lands);
+  } else {
+      document.getElementById('landSummary').innerHTML = '<span class="error">Please enter at least one Land ID.</span>';
+  }
+}
+
+// --- Event Listeners ---
+// Navigation Logic
+const navItems = document.querySelectorAll('.nav-item');
+const pages = document.querySelectorAll('.container');
+navItems.forEach(item=>{
+    item.addEventListener('click',()=>{
+        navItems.forEach(i=>i.classList.remove('active'));
+        item.classList.add('active');
+        pages.forEach(p=>p.classList.remove('active'));
+        document.getElementById(item.dataset.page).classList.add('active');
+        
+        // Adjust LOKA table when switching to its tab
+        if (item.dataset.page === 'loka' && $.fn.DataTable.isDataTable('#lokaDatatable')) {
+             $('#lokaDatatable').DataTable().columns.adjust().draw();
+        }
+    });
+});
+
+// LOKA Data refresh listeners
+document.getElementById('fromDate').addEventListener('change', ()=>{ setRange('manual'); });
+document.getElementById('toDate').addEventListener('change', ()=>{ setRange('manual'); });
+document.getElementById('landIdInput').addEventListener('change', ()=>{ setRange('manual'); });
+
+
+// Default action on load: fetch data for the default range
+document.addEventListener('DOMContentLoaded', ()=>{
+    setRange('week'); // Default to 'Week' range, which will automatically call drawLands
+});
+</script>
+
+
+
+<!-- Settings gear & dropdown (inserted by build) -->
+<div id="settings-gear" title="Settings">⚙️</div>
+<div id="settings-panel" role="dialog" aria-hidden="true">
+  <div class="field"><strong>Username:</strong> <span id="settings-username">guest</span></div>
+  <div class="field"><strong>Role:</strong> <span id="settings-role">user</span></div>
+  <button id="settings-logout" class="logout-btn">Logout</button>
+</div>
+<script>
+(function(){
+  const gear = document.getElementById('settings-gear');
+  const panel = document.getElementById('settings-panel');
+  function openPanel(){ panel.classList.add('show'); panel.setAttribute('aria-hidden','false'); }
+  function closePanel(){ panel.classList.remove('show'); panel.setAttribute('aria-hidden','true'); }
+  gear.addEventListener('click', (e)=>{ e.stopPropagation(); if(panel.classList.contains('show')) closePanel(); else openPanel(); });
+  // close when clicking outside
+  document.addEventListener('click', (e)=>{
+    if(!panel.contains(e.target) && !gear.contains(e.target)) closePanel();
+  });
+  // populate user info and logout
+  function populate(){ const active = JSON.parse(localStorage.getItem('activeUser')||'null'); if(active){ const su=document.getElementById('settings-username'); const sr=document.getElementById('settings-role'); if(su) su.textContent = active.username; if(sr) sr.textContent = active.role; } }
+  populate();
+  document.getElementById('settings-logout').addEventListener('click', ()=>{ localStorage.removeItem('activeUser'); window.location.href='logout.html'; });
+  // update if storage changes
+  window.addEventListener('storage', populate);
+})();
+</script>
+
+
+<script>
+/* MERGED tools.js BEGIN */
+
+let cContinent = 'Continent';
+let cLand = 'Land';
+let cKingdomId = 'Kingdom Id';
+let cName = 'Castle Name';
+let cDevPoints = 'Dev Points';
+let cTotal = 'Total';
+
+let filtersTitle = 'Filters Active : %d';
+let showMessage = 'Show All';
+let loadMessage = 'Loading Search Panes...';
+let emptyPanes = 'No SearchPanes';
+let emptyMessage = '<em>No data</em>';
+let collapseMessage = 'Collapse All';
+let clearMessage = 'Clear All';
+
+getFormattedCurrentDate = function () {
+    const date = new Date();
+    const year = date.getFullYear();
+    const month = parseInt(date.getMonth() + 1) >= 10 ? date.getMonth() + 1 : '0' + (date.getMonth() + 1);
+    const day = parseInt(date.getDate()) >= 10 ? date.getDate() : '0' + date.getDate();
+    const finalDate = year + "-" + month + "-" + day;
+    return finalDate;
+};
+getCurrentDate = function () {
+    var date = new Date();
+    date.setDate(date.getDate());
+    return date;
+};
+
+addTitlesForLands = function (divId) {
+    document.getElementById(divId).insertAdjacentHTML('beforeend', '\
+                                                        <thead><tr>\n\
+                                                        <th class="thContinent" style="width:auto;"></th>\n\
+                                                        <th class="thLand" style="width:auto;"></th>\n\
+                                                        <th class="thKingdomId" style="width:auto;"></th>\n\
+                                                        <th class="thName" style="width:auto;"></th>\n\
+                                                        <th class="thDevPoints" style="width:auto;"></th>\n\
+                                                        <th class="thTotal" style="width:auto;"></th>\n\
+                                                        </tr></thead>\n\
+                                                        <tbody></tbody>');
+};
+getWeeksFromDate = function (fromDate, toDate, maxDays) {
+    let comparison = compareDates(fromDate, toDate);
+    let fcompare = convertMiliseconds(comparison, 'd');
+    if (fcompare >= 0 && fcompare <= maxDays) {
+        let periods = [];
+        var diff = moment.duration(moment(toDate).diff(moment(fromDate)));
+        let weeks = Math.floor(diff.asWeeks());
+        let days = diff.asDays();
+        let daysLeftWithoutWeeks = days % 7;
+        let startDate = fromDate;
+        let endDate;
+        if (fcompare === 0) {
+            periods.push(fromDate + " " + toDate);
+        } else {
+            for (var i = 0; i < weeks; i++) {
+                endDate = moment(startDate).add('6', 'd');
+                periods.push(startDate + " " + endDate.clone().format('YYYY-MM-DD'));
+                startDate = moment(startDate).add('1', 'w').clone().format('YYYY-MM-DD');
+            }
+            if (daysLeftWithoutWeeks > 0) {
+                endDate = moment(startDate).add(daysLeftWithoutWeeks, 'd');
+                periods.push(startDate + " " + endDate.clone().format('YYYY-MM-DD'));
+            }
+        }
+        return periods.length > 0 ? periods : null;
+    }
+    return null;
+};
+
+setDates = function (fromDate, toDate) {
+    let datefrom = document.getElementById(fromDate);
+    let dateto = document.getElementById(toDate);
+    let currentDate = getFormattedCurrentDate();
+    datefrom.value = currentDate;
+    dateto.value = currentDate;
+};
+
+getSumOfDevPoints = function (datatableObjects, kingdomId) {
+    try {
+        for (var i = 0; i < datatableObjects.length; i++) {
+            if (datatableObjects[i].kingdomId === kingdomId) {
+                return datatableObjects[i].devPoints;
+            }
+        }
+    } catch (error) {
+        console.log(error);
+    }
+    return 0;
+};
+addSum = function (datatableObjects) {
+    result = Object.values(datatableObjects.reduce(function (r, item) {
+        let kingdomId = item.kingdomId || '';
+        let devPoints = item.devPoints || 0;
+        if (r[kingdomId] && !isEmpty(kingdomId)) {
+            r[kingdomId].devPoints += devPoints;
+        } else if (isEmpty(kingdomId)) {
+            r[devPoints] = 0;
+        } else {
+            r[kingdomId] = {kingdomId, devPoints};
+        }
+        return r;
+    }, Object.create(null)));
+    try {
+        for (var i = 0; i < datatableObjects.length; i++) {
+            let obj = datatableObjects[i];
+            let kingdomId = obj.kingdomId;
+            let sum = getSumOfDevPoints(result, kingdomId);
+            obj.sum = sum;
+        }
+    } catch (error) {
+        console.log(error);
+    }
+    return datatableObjects;
+};
+
+drawLands = function (fromDate, toDate, lands) {
+    let element = document.getElementById("lokaDatatable");
+    if (element.hasChildNodes()) {
+        redrawLandsDatatable(fromDate, toDate, lands);
+    } else {
+        drawLandsDatatable(fromDate, toDate, lands);
+    }
+};
+
+
+drawLandsDatatable = function (fromDate, toDate, lands) {
+    let row = 0, count = 0;
+    let currentDate = getFormattedCurrentDate();
+    let length = lands.length;
+    let landResults = [];
+    let datatableList = [];
+    let datatableObjects = new Array();
+    let totalDevPoints = parseFloat(0);
+    for (var i = 0; i < length; i++) {
+        let land = lands[i];
+        fetch("https://api-lok-live.leagueofkingdoms.com/api/stat/land/contribution?from=" + fromDate + "&to=" + toDate + "&landId=" + land)
+                .then((responce) => responce.json()).then((result) => {
+            if (result.result === false) {
+                emptyLandsInput();
+                removeValFromLocal("lands", land);
+                popupMessage('The land ' + land + ' not exists. Please edit the lands and be sure that they are valid lands.', 5);
+                throw new Error('The land ' + land + ' not exists. Please edit the lands and be sure that they are valid lands.');
+            } else {
+                let owner = result.owner;
+                let contribution = result.contribution;
+                for (var k = 0; k < contribution.length; k++) {
+                    let continent = contribution[k].continent;
+                    let kingdomId = contribution[k].kingdomId;
+                    let name = contribution[k].name;
+                    let total = contribution[k].total;
+                    let sum = 0;
+                    let obj = {land: land, continent: continent, kingdomId: kingdomId, name: name, devPoints: total, sum: sum};
+                    datatableObjects.push(obj);
+                }
+                if (count === length - 1) {
+
+                    let datatableObjectsWithSum = addSum(datatableObjects);
+                    let objLength = datatableObjectsWithSum.length;
+
+                    for (var x = 0; x < objLength; x++) {
+                        let record = datatableObjectsWithSum[x];
+                        if (!isEmpty(record.kingdomId)) {
+                            totalDevPoints += parseFloat(record.devPoints);
+                        }
+                        datatableList[row] = ['<div class="continent">' + record.continent + '</div>',
+                            '<div class="land">' + record.land + '</div>',
+                            '<div class="kingdomId">' + record.kingdomId + '</div>',
+                            '<div class="castleName">' + record.name + '</div>',
+                            '<div class="total">' + record.devPoints + '</div>',
+                            '<div class="sum">' + record.sum + '</div>'];
+                        row++;
+                    }
+                    addTitlesForLands('lokaDatatable');
+                    $.fn.DataTable.ext.pager.numbers_length = 5;
+                    let lokaTable = $('#lokaDatatable').DataTable({
+                        "data": datatableList,
+                        responsive: true,
+                        serverSide: false,
+                        aaSorting: [[3, 'desc']],
+                        pageLength: 50,
+                        "language": {
+                            search: "",
+                            searchPlaceholder: "Search"
+                        },
+                        "columnDefs": [
+                            {className: 'dt-body-center', "targets": [0, 1, 2, 3, 4, 5]},
+                            {searchPanes: {header: cContinent, show: true}, targets: [0]},
+                            {searchPanes: {header: cLand, show: true}, targets: [1]},
+                            {searchPanes: {header: cKingdomId, show: true}, targets: [2]},
+                            {searchPanes: {header: cName, show: true}, targets: [3]},
+                            {searchPanes: {show: false}, targets: [4]},
+                            {searchPanes: {show: false}, targets: [5]}
+                        ],
+                        columns: [
+                            {title: cContinent},
+                            {title: cLand},
+                            {title: cKingdomId},
+                            {title: cName},
+                            {title: cDevPoints},
+                            {title: cTotal}
+                        ],
+                        buttons: [
+                            {
+                                extend: 'excelHtml5',
+                                title: 'Excel',
+                                text: 'Get Excel',
+                                //Columns to export
+                                exportOptions: {
+                                    columns: [0, 1, 2, 3, 4, 5]
+                                }
+                            }
+                        ],
+                        searchPanes: {
+                            viewTotal: true,
+                            controls: false,
+                            i18n: {
+                                title: filtersTitle,
+                                showMessage: showMessage,
+                                loadMessage: loadMessage,
+                                emptyPanes: emptyPanes,
+                                emptyMessage: emptyMessage,
+                                collapseMessage: collapseMessage,
+                                clearMessage: clearMessage,
+                                count: '{total}',
+                                countFiltered: '{shown} ({total})'
+                            }
+                        },
+                        dom: '<"colSearchPanes"<"searchPanes"P><"topBar"Blfp>>',
+                        "pagingType": "simple_numbers",
+                        "bAutoWidth": true,
+                        "bAutoHeight": true,
+                        "bProcessing": true
+                    });
+                }
+                count++;
+            }
+        });
+    }
+};
+
+redrawLandsDatatable = function (fromDate, toDate, lands) {
+    let periods = getWeeksFromDate(fromDate, toDate, 31);
+    if (periods !== null) {
+        let lokaDatatable = $('#lokaDatatable').DataTable();
+        let periodsLength = periods.length;
+        let landsLength = lands.length;
+        let fetchArray = [], arrayLength;
+        let datatableList = [];
+        let datatableObjects = new Array();
+        let row = 0, count = 0;
+        let cleared = false;
+        let totalDevPoints = parseFloat(0);
+        for (var i = 0; i < periodsLength; i++) {
+            let datesArray = periods[i].split(" ").filter(Boolean);
+            let startDate = datesArray[0], endDate = datesArray[1];
+            for (var k = 0; k < landsLength; k++) {
+                const obj = {
+                    land: lands[k],
+                    url: "https://api-lok-live.leagueofkingdoms.com/api/stat/land/contribution?from=" + startDate + "&to=" + endDate + "&landId=" + lands[k]
+                };
+                fetchArray.push(obj);
+            }
+        }
+        arrayLength = fetchArray.length;
+        for (var j = 0; j < arrayLength; j++) {
+            let land = fetchArray[j].land;
+            let url = fetchArray[j].url;
+            fetch(url).then((responce) => responce.json()).then((result) => {
+                if (result.result === false) {
+                    emptyLandsInput();
+                    removeValFromLocal("lands", land);
+                    popupMessage('The land ' + land + ' not exists. Please edit the lands and be sure that they are valid lands.', 5);
+                    throw new Error('The land ' + land + ' not exists. Please edit the lands and be sure that they are valid lands.');
+                } else {
+                    let owner = result.owner;
+                    let contribution = result.contribution;
+                    for (var k = 0; k < contribution.length; k++) {
+                        let continent = contribution[k].continent;
+                        let kingdomId = contribution[k].kingdomId;
+                        let name = contribution[k].name;
+                        let total = contribution[k].total;
+                        let sum = 0;
+                        let obj = {land: land, continent: continent, kingdomId: kingdomId, name: name, devPoints: total, sum: sum};
+                        datatableObjects.push(obj);
+                    }
+                }
+                if (count === arrayLength - 1) {
+                    let datatableObjectsWithSum = addSum(datatableObjects);
+                    let objLength = datatableObjectsWithSum.length;
+                    for (var x = 0; x < objLength; x++) {
+                        let record = datatableObjectsWithSum[x];
+                        if (!isEmpty(record.kingdomId)) {
+                            totalDevPoints += parseFloat(record.devPoints);
+                        }
+                    }
+                    for (var z = 0; z < objLength; z++) {
+                        let record = datatableObjectsWithSum[z];
+                        datatableList[row] = ['<div class="continent">' + record.continent + '</div>',
+                            '<div class="land">' + record.land + '</div>',
+                            '<div class="kingdomId">' + record.kingdomId + '</div>',
+                            '<div class="castleName">' + record.name + '</div>',
+                            '<div class="total">' + parseFloat(record.devPoints).toFixed(3) + '</div>',
+                            '<div class="sum">' + parseFloat(record.sum).toFixed(3) + '</div>'];
+                        row++;
+                    }
+                    if (datatableList.length > 0) {
+                        if (!cleared) {
+                            lokaDatatable.clear().draw();
+                            cleared = true;
+                        }
+                        if (cleared) {
+                            lokaDatatable.rows.add(datatableList);
+                            lokaDatatable.columns.adjust().draw();
+                            lokaDatatable.order([3, 'desc']).responsive(true);
+                            lokaDatatable.searchPanes.rebuildPane();
+                        }
+                    }
+                }
+                count++;
+            }).catch(error => {
+                console.log(error);
+            });
+        }
+    }
+};
+isEmpty = function (data) {
+    if (data === null || typeof data === 'undefined') {
+        return true;
+    } else {
+        if (isString(data)) {
+            return data.toString().length === 0 || data.toString().toLowerCase() === 'null' ? true : false;
+        } else if (Array.isArray(data)) {
+            return data.length === 0;
+        } else if (isObject(data)) {
+            return Object.entries(data).length === 0;
+        }
+    }
+    return false;
+};
+isString = function (val) {
+    try {
+        return typeof val === 'string' || val instanceof String ? true : false;
+    } catch (Exception) {
+        return false;
+    }
+    return false;
+};
+
+isObject = function (val) {
+    return val instanceof Object && val.constructor === Object;
+};
+
+compareDates = function (fromDate, toDate) {
+    let from = new Date(fromDate);
+    let to = new Date(toDate);
+    if (isValidDate(from) && isValidDate(to)) {
+        let diff = to.getTime() - from.getTime();
+        return diff >= 0 ? diff : null;
+    }
+    return null;
+};
+isValidDate = function (d) {
+    return d instanceof Date && !isNaN(d);
+};
+
+convertMiliseconds = function (miliseconds, format) {
+    var days, hours, minutes, seconds, total_hours, total_minutes, total_seconds;
+    total_seconds = parseInt(Math.floor(miliseconds / 1000));
+    total_minutes = parseInt(Math.floor(total_seconds / 60));
+    total_hours = parseInt(Math.floor(total_minutes / 60));
+    days = parseInt(Math.floor(total_hours / 24));
+    seconds = parseInt(total_seconds % 60);
+    minutes = parseInt(total_minutes % 60);
+    hours = parseInt(total_hours % 24);
+    switch (format) {
+        case 's':
+            return total_seconds;
+        case 'm':
+            return total_minutes;
+        case 'h':
+            return total_hours;
+        case 'd':
+            return days;
+        default:
+            return {d: days, h: hours, m: minutes, s: seconds};
+    }
+};
+popupMessage = function (message, seconds) {
+
+    let content = '<div class="w-full flex flex-col items-center space-y-4 sm:items-end">\
+                        <div class=" w-full bg-white shadow-lg rounded-lg border border-gray-500 pointer-events-auto ring-1 ring-black ring-opacity-5 overflow-hidden">\
+                            <div class="p-4">\
+                            <div class="ml-4 flex-shrink-0 flex flex-row-reverse">\
+                                <button id="closeMessagePopUp" class="bg-white rounded-md inline-flex text-gray-400 hover:text-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500">\
+                                    <span class="sr-only">Close</span>\
+                                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">\
+                                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />\
+                                    </svg>\
+                                </button>\
+                                </div>\
+                            <div class="flex items-start px-4">\
+                                <div class=" flex-1 flex justify-between"> \
+                                <p class=" flex-1 text-sm font-medium text-black">' + message + '</p>\
+                                </div>\
+                            </div>\
+                            </div>\
+                        </div>\
+                    </div>';
+
+    $('#popupMessage').empty();
+    let popup = document.getElementById('popupMessage');
+    if (popup) popup.insertAdjacentHTML('beforeend', content);
+    $('#popupMessage').fadeIn(1000).delay(seconds * 1000).fadeOut(500);
+    $(document).on('click', '#closeMessagePopUp', function (e) {
+        e.preventDefault();
+        let p = document.getElementById('popupMessage');
+        if (p) p.style.display = "none";
+    });
+};
+
+sortByKey = function (array, key) {
+    return array.sort(function (a, b) {
+        var x = a[key];
+        var y = b[key];
+        return ((x < y) ? -1 : ((x > y) ? 1 : 0));
+    });
+};
+
+isNumeric = function (value) {
+    return /^-?\d+$/.test(value);
+};
+isValidLandsList = function (lands) {
+    if (!isEmpty(lands)) {
+        let length = lands.length;
+        for (i = 0; i < length; i++) {
+            if (!isNumeric(lands[i])) {
+                return false;
+            }
+        }
+        return true;
+    }
+    return false;
+}
+;
+isValidNumber = function (number) {
+    if (isNumeric(number)) {
+        return true;
+    }
+    return false;
+};
+
+removeDuplicates = function (arr) {
+    return [...new Set(arr)];
+};
+
+getLandsToString = function (lands) {
+    if (!isEmpty(lands)) {
+        let uniqueLands = removeDuplicates(lands);
+        let length = uniqueLands.length;
+        let str = "";
+        for (var i = 0; i < length; i++) {
+            if (i < length - 1) {
+                str += uniqueLands[i] + " ";
+            } else {
+                str += uniqueLands[i];
+            }
+        }
+        return str;
+    }
+    return null;
+}
+;
+
+setLandsToInputFromLocal = function (inputId) {
+    let lands = getLocal("lands");
+    if (!isEmpty(lands)) {
+        document.getElementById(inputId).value = lands;
+        return true;
+    }
+    return false;
+}
+;
+
+getLandsFromInput = function (inputId) {
+    let val = document.getElementById(inputId).value;
+    if (!isEmpty(val)) {
+        let lands = val.split(" ").filter(Boolean);
+        let length = lands.length;
+        let arr = new Array();
+        for (i = 0; i < length; i++) {
+            if (isValidNumber(lands[i]))
+                arr.push(lands[i]);
+        }
+        return arr;
+    }
+    return null;
+};
+
+emptyLandsInput = function () {
+    let el = document.getElementById("inputLands");
+    if (el) el.value = "";
+};
+
+includeNonCaseSensitive = function (arr, val) {
+    return arr.map(e => e.toLowerCase()).includes(val.toLowerCase());
+};
+
+removeAllItemsFromArray = function (arr, value) {
+    var i = 0;
+    while (i < arr.length) {
+        if (arr[i] === value) {
+            arr.splice(i, 1);
+        } else {
+            ++i;
+        }
+    }
+    return arr;
+};
+
+/*========================LOCAL STORAGE=========================*/
+
+createLocal = function (name, value) {
+    localStorage.setItem(name, value);
+}
+;
+createLocalFromArray = function (name, arr) {
+    let length = arr.length;
+    let strng = "";
+    for (var i = 0; i < length; i++) {
+        if (i < length - 1) {
+            strng += arr[i] + " ";
+        } else {
+            strng += arr[i];
+        }
+    }
+    removeLocal(name);
+    if (strng.length > 0) {
+        createLocal(name, strng);
+    }
+};
+
+getLocal = function (name) {
+    let val = localStorage.getItem(name);
+    if (!isEmpty(val)) {
+        return val;
+    }
+    return null;
+}
+;
+
+removeLocal = function (name) {
+    localStorage.removeItem(name);
+}
+;
+
+removeValFromLocal = function (name, val) {
+    let contents = getLocal("lands");
+    if (!contents) return;
+    let parts = contents.split(" ").filter(Boolean);
+    if (includeNonCaseSensitive(parts, val)) {
+        let vals = removeAllItemsFromArray(parts, val);
+        createLocalFromArray(name, vals);
+    }
+}
+;
+
+clearLocal = function () {
+    localStorage.clear();
+}
+;
+
+/* MERGED tools.js END */
+</script>
+</body>
+</html>
